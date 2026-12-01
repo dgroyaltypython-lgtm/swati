@@ -36,15 +36,15 @@ For a production deployment, use HTTPS, a persistent database/disk, backups, and
 
 ## 2. Build Android APK with Codemagic
 
-1. Push this complete project to a Git repository.
-2. In Codemagic, connect the repository. It will detect the root-level `codemagic.yaml`.
-3. The workflow intentionally omits `instance_type` so Codemagic uses its default machine.
-4. No `API_BASE_URL` Codemagic variable is required. The workflow intentionally builds without it, so Codemagic's variable validator will not reject an empty value.
-5. Start the `swatis-tracker-android` workflow. The script generates fresh Android/Gradle platform files from the Flutter stable SDK installed on the build machine, then runs `flutter pub get` and builds the release APK.
-6. Install the APK. On first launch, enter your deployed backend's HTTPS URL in the **Connect your private server** screen, then tap **Connect securely**.
-7. Download `app-release.apk` from the build artifacts.
+1. Push this complete project to a Git repository. Keep `codemagic.yaml` in the repository root.
+2. In Codemagic, open the connected application and select the workflow **Swati's Tracker - Android APK (Linux X2)**. This is the recommended Android-only workflow.
+3. **Linux X2 requires billing to be enabled** on your Codemagic account. Codemagic currently lists Linux X2 at **US$0.045 per build minute** on pay-as-you-go pricing. Check the current pricing page before enabling billing: https://codemagic.io/pricing/.
+4. If Linux X2 is not available on your account or you do not want to enable billing, use **Swati's Tracker - Android APK (macOS M2 fallback)**. That uses the macOS M2 machine, so it may encounter the same Mac-machine allocation delay shown in the previous build.
+5. Start the selected workflow. It verifies the Flutter environment, generates the Android Gradle platform files from the Flutter SDK on the machine, downloads Flutter packages, and builds the release APK.
+6. Download `app-release.apk` from the build artifacts when the workflow finishes.
+7. No `API_BASE_URL` Codemagic variable is required. On the first app launch, enter your deployed backend's HTTPS URL in the **Connect your private server** screen, then tap **Connect securely**.
 
-To build locally, install Flutter stable, open a terminal in `android_app`, run `scripts/bootstrap_android.sh`, then `flutter pub get` and `flutter build apk --release`.
+The YAML caches the Dart package cache and Gradle dependency caches to reduce repeated downloads after the first successful build. The first build still needs to download dependencies and initialize Gradle. The Linux X2 workflow can avoid the macOS M2 machine pool, but it cannot guarantee immediate machine allocation. If a build remains in `waiting`, that is a Codemagic machine-allocation issue rather than a Flutter compilation error; use Codemagic in-app support with the build ID.
 
 The included workflow builds an installable release APK using Flutter's generated default Android signing configuration. For public Play Store distribution, configure your own release keystore and signing secrets in Codemagic.
 
