@@ -37,14 +37,14 @@ For a production deployment, use HTTPS, a persistent database/disk, backups, and
 ## 2. Build Android APK with Codemagic
 
 1. Push this complete project to a Git repository. Keep `codemagic.yaml` in the repository root.
-2. In Codemagic, open the connected application and select the workflow **Swati's Tracker - Android APK (Linux X2)**. This is the recommended Android-only workflow.
-3. **Linux X2 requires billing to be enabled** on your Codemagic account. Codemagic currently lists Linux X2 at **US$0.045 per build minute** on pay-as-you-go pricing. Check the current pricing page before enabling billing: https://codemagic.io/pricing/.
-4. If Linux X2 is not available on your account or you do not want to enable billing, use **Swati's Tracker - Android APK (macOS M2 fallback)**. That uses the macOS M2 machine, so it may encounter the same Mac-machine allocation delay shown in the previous build.
+2. In Codemagic, open the connected application and select the only workflow **Swati's Tracker - Android APK (macOS M2)**.
+3. **Important:** this workflow deliberately uses `mac_mini_m2`, which is included in Codemagic's individual Free plan (500 M2 build minutes per month). It does not request Linux X2, macOS M4, or another billing-restricted machine. If you are using a Team account rather than a Personal account, free monthly minutes may not apply.
+4. Do not select an older Linux X2 workflow from a stale build configuration. This ZIP contains only the macOS M2 workflow.
 5. Start the selected workflow. It verifies the Flutter environment, generates the Android Gradle platform files from the Flutter SDK on the machine, downloads Flutter packages, and builds the release APK.
 6. Download `app-release.apk` from the build artifacts when the workflow finishes.
 7. No `API_BASE_URL` Codemagic variable is required. On the first app launch, enter your deployed backend's HTTPS URL in the **Connect your private server** screen, then tap **Connect securely**.
 
-The YAML caches the Dart package cache and Gradle dependency caches to reduce repeated downloads after the first successful build. The first build still needs to download dependencies and initialize Gradle. The Linux X2 workflow can avoid the macOS M2 machine pool, but it cannot guarantee immediate machine allocation. If a build remains in `waiting`, that is a Codemagic machine-allocation issue rather than a Flutter compilation error; use Codemagic in-app support with the build ID.
+The YAML caches the Dart package cache and Gradle dependency caches to reduce repeated downloads after the first successful build. The first build still needs to download dependencies and initialize Gradle. The macOS M2 machine may still show `waiting` while Codemagic allocates capacity. This is separate from compilation. If it remains waiting for an unusually long time, contact Codemagic in-app support and provide the build ID.
 
 The included workflow builds an installable release APK using Flutter's generated default Android signing configuration. For public Play Store distribution, configure your own release keystore and signing secrets in Codemagic.
 

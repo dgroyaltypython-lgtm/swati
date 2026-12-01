@@ -1,45 +1,8 @@
 workflows:
   swatis-tracker-android:
-    name: "Swati's Tracker - Android APK (Linux X2)"
-    instance_type: linux_x2
-    max_build_duration: 60
-    environment:
-      flutter: stable
-    cache:
-      cache_paths:
-        - $HOME/.pub-cache
-        - $HOME/.gradle/caches
-        - $HOME/.gradle/wrapper
-    scripts:
-      - name: Verify build environment
-        script: |
-          set -euo pipefail
-          command -v flutter
-          flutter --version
-          test -f android_app/pubspec.yaml
-          test -f android_app/lib/main.dart
-          test -f android_app/scripts/bootstrap_android.sh
-      - name: Generate Android platform files
-        script: |
-          set -euo pipefail
-          cd android_app
-          chmod +x scripts/bootstrap_android.sh
-          ./scripts/bootstrap_android.sh
-      - name: Get Flutter packages
-        script: |
-          set -euo pipefail
-          cd android_app
-          flutter pub get
-      - name: Build release APK
-        script: |
-          set -euo pipefail
-          cd android_app
-          flutter build apk --release --no-pub
-    artifacts:
-      - android_app/build/app/outputs/flutter-apk/app-release.apk
-
-  swatis-tracker-android-mac-fallback:
-    name: "Swati's Tracker - Android APK (macOS M2 fallback)"
+    name: "Swati's Tracker - Android APK (macOS M2)"
+    # mac_mini_m2 is the Codemagic machine supported by the Personal Free plan.
+    # Linux X2 / mac_mini_m4 require billing to be enabled.
     instance_type: mac_mini_m2
     max_build_duration: 60
     environment:
