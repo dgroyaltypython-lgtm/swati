@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+*.db
+.venv/
+build/
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.idea/
+.vscode/
+android/local.properties
+android/key.properties
+*.jks
+*.keystore

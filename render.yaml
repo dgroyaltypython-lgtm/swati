@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: swatis-tracker-api
+    runtime: python
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --workers 2 --threads 4 --bind 0.0.0.0:$PORT
+    healthCheckPath: /health
+    disk:
+      name: swatis-tracker-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: DATABASE_PATH
+        value: /var/data/swati_tracker.db
+      - key: PUBLIC_BASE_URL
+        sync: false

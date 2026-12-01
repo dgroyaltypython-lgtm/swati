@@ -1,0 +1,23 @@
+workflows:
+  swatis-tracker-android:
+    name: Swati's Tracker - Android APK
+    max_build_duration: 60
+    environment:
+      flutter: stable
+      vars:
+        # Set this to the deployed backend HTTPS URL, or leave it empty and enter it in the app.
+        API_BASE_URL: ""
+    scripts:
+      - name: Generate Android platform files using the installed Flutter SDK
+        script: |
+          cd android_app
+          chmod +x scripts/bootstrap_android.sh
+          ./scripts/bootstrap_android.sh
+      - name: Get Flutter packages
+        script: cd android_app && flutter pub get
+      - name: Build release APK
+        script: |
+          cd android_app
+          flutter build apk --release --dart-define=API_BASE_URL="$API_BASE_URL"
+    artifacts:
+      - android_app/build/app/outputs/flutter-apk/app-release.apk

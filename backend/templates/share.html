@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0b1020">
+  <meta property="og:title" content="Swati's Tracker — Location sharing">
+  <meta property="og:description" content="A person can choose to share their live location after reviewing the details and granting permission.">
+  <title>Swati's Tracker · Share location</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0a1020;--panel:#121c32;--line:#24324d;--mint:#8dffd0;--cyan:#6de5ff;--muted:#a5b4cc;--text:#f3f7ff;--pink:#ff87bb}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 18% 0%,#18334c 0,transparent 40%),radial-gradient(ellipse at 100% 80%,#291e49 0,transparent 38%),var(--bg);color:var(--text);font:16px/1.5 Inter,system-ui,-apple-system,Segoe UI,sans-serif;display:grid;place-items:center;padding:24px}
+    .wrap{width:min(100%,480px)}.brand{display:flex;align-items:center;gap:12px;margin:0 0 22px}.mark{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;color:var(--mint);background:linear-gradient(145deg,#182a40,#0d1425);box-shadow:8px 8px 18px #050914,-5px -5px 14px #1b2a43;border:1px solid #253752;font-weight:900}.brand small{display:block;color:var(--muted);letter-spacing:.18em;font-size:10px}.brand strong{font-size:15px;letter-spacing:.12em}.panel{border:1px solid #263652;border-radius:28px;background:linear-gradient(145deg,rgba(21,32,54,.96),rgba(11,18,34,.98));padding:28px;box-shadow:18px 18px 40px #050914,-8px -8px 25px rgba(40,61,91,.22)}.eyebrow{color:var(--mint);font-size:11px;letter-spacing:.19em;font-weight:800}.orb{width:78px;height:78px;margin:24px 0 18px;border-radius:24px;display:grid;place-items:center;font-size:30px;color:var(--cyan);background:linear-gradient(145deg,#1a2b45,#0c1426);box-shadow:9px 9px 18px #070b16,-7px -7px 16px #1a2a44;border:1px solid #2a3e5d}h1{font-size:29px;line-height:1.12;margin:0 0 12px;letter-spacing:-.04em}p{color:var(--muted);margin:0 0 16px}.notice{display:flex;gap:12px;padding:14px;border:1px solid #34506a;border-radius:16px;background:#0c1729;color:#dbe8f8;font-size:13px;margin:20px 0}.notice b{color:var(--mint)}button{width:100%;border:0;border-radius:15px;padding:16px 18px;background:linear-gradient(110deg,#8dffd0,#6de5ff);color:#08131d;font-size:15px;font-weight:900;letter-spacing:.02em;box-shadow:0 8px 24px #5eeac033;cursor:pointer}button.secondary{margin-top:10px;background:#17243b;color:#e7f2ff;border:1px solid #2e4263;box-shadow:inset 4px 4px 8px #0a1120,inset -4px -4px 8px #233451}button:disabled{opacity:.55;cursor:not-allowed}.fine{font-size:11px;color:#8494ad;margin-top:16px}.status{font-size:13px;color:var(--mint);margin-top:14px;min-height:22px}.hidden{display:none}.shield{color:var(--pink);font-size:13px}.footer{text-align:center;color:#72839e;font-size:11px;margin-top:18px}
+  </style>
+</head>
+<body><main class="wrap">
+  <div class="brand"><div class="mark">ST</div><div><strong>SWATI'S TRACKER</strong><small>CONSENT-BASED LOCATION SHARING</small></div></div>
+  <section class="panel">
+    <div class="eyebrow">A LOCATION REQUEST</div><div class="orb">◎</div>
+    {% if unavailable %}
+      <h1>This link is no longer available.</h1><p>The sharing link may have expired or been closed by its owner. No location was requested by this page.</p>
+    {% else %}
+      <h1>Share your live location?</h1>
+      <p>Someone using <b>Swati's Tracker</b> has invited you to share your live location. You are in control of whether to continue.</p>
+      <div class="notice"><span>◈</span><span><b>Before you continue</b><br>Only after you tap the button below and allow location access will this page send your GPS coordinates to the person who created this link. Your location may be visible to them while sharing is active.</span></div>
+      <button id="start">SHARE MY LIVE LOCATION</button>
+      <button id="stop" class="secondary hidden">STOP SHARING</button>
+      <div id="status" class="status" role="status" aria-live="polite"></div>
+      <p class="fine">Sharing ends when you stop it or when this link expires. Keep this page open for live updates. Your browser may require location permission and a secure HTTPS connection.</p>
+    {% endif %}
+  </section><div class="footer">SWATI'S TRACKER · PRIVATE BY CONSENT</div>
+</main>
+{% if not unavailable %}
+<script>
+(() => {
+  const token = {{ token|tojson }};
+  const start = document.getElementById('start');
+  const stop = document.getElementById('stop');
+  const status = document.getElementById('status');
+  let watchId = null;
+  let sending = false;
+  let lastSent = 0;
+  const say = (message) => { status.textContent = message; };
+  async function sendPosition(position) {
+    const now = Date.now();
+    if (sending || now - lastSent < 2500) return;
+    sending = true;
+    try {
+      const response = await fetch(`/api/v1/public/${encodeURIComponent(token)}/location`, {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({latitude:position.coords.latitude, longitude:position.coords.longitude, accuracy:position.coords.accuracy})
+      });
+      if (!response.ok) throw new Error('The sharing link is no longer active.');
+      lastSent = now;
+      say(`Location shared · accuracy about ${Math.round(position.coords.accuracy)} m · updated ${new Date().toLocaleTimeString()}`);
+    } catch (error) { say(error.message || 'Unable to send your location.'); stopWatch(false); }
+    finally { sending = false; }
+  }
+  function stopWatch(notify = true) {
+    if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+    watchId = null;
+    start.classList.remove('hidden'); stop.classList.add('hidden');
+    if (notify) {
+      fetch(`/api/v1/public/${encodeURIComponent(token)}/stop`, {method:'POST'}).catch(()=>{});
+      say('Location sharing stopped.');
+    }
+  }
+  start.addEventListener('click', () => {
+    if (!window.isSecureContext) { say('This page needs a secure HTTPS connection before your browser can share GPS.'); return; }
+    if (!('geolocation' in navigator)) { say('Location sharing is not supported by this browser.'); return; }
+    start.disabled = true; say('Waiting for your browser location permission…');
+    watchId = navigator.geolocation.watchPosition(position => {
+      start.classList.add('hidden'); stop.classList.remove('hidden'); start.disabled = false;
+      sendPosition(position);
+    }, error => {
+      start.disabled = false;
+      const message = error.code === 1 ? 'Permission was not granted. No location was shared.' : error.code === 2 ? 'Your device could not determine a location. Try again in an open area.' : 'Location request timed out. Please try again.';
+      say(message); stopWatch(false);
+    }, {enableHighAccuracy:true, maximumAge:0, timeout:20000});
+  });
+  stop.addEventListener('click', () => stopWatch(true));
+  window.addEventListener('pagehide', () => {
+    if (watchId !== null) {
+      navigator.geolocation.clearWatch(watchId);
+      // Best-effort cleanup when the recipient closes or navigates away during active sharing.
+      navigator.sendBeacon(`/api/v1/public/${encodeURIComponent(token)}/stop`, new Blob([], {type:'text/plain'}));
+    }
+  });
+})();
+</script>
+{% endif %}
+</body></html>
