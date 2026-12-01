@@ -4,7 +4,7 @@ A premium, dark-neomorphism Android companion app and web consent page for **vol
 
 ## Important privacy behavior
 
-This project deliberately does **not** capture location when a link is merely opened, previewed by WhatsApp, or scanned. The recipient sees a clear disclosure page and must:
+This project does **not** capture location when a link is merely opened, previewed by WhatsApp, or scanned. The recipient sees a clear disclosure page and must:
 
 1. Tap **Share my live location**.
 2. Approve the browser's location permission prompt.
@@ -16,11 +16,35 @@ Browser geolocation requires HTTPS on a deployed server. GPS updates depend on t
 
 ## Project structure
 
+- `.github/workflows/build-android.yml` — **recommended Android APK build using GitHub Actions on Ubuntu**.
 - `android_app/` — Flutter Android application source.
 - `backend/` — Flask API, consent webpage, SQLite persistence and API tests.
-- `codemagic.yaml` — root-level Codemagic Android build workflow.
+- `codemagic.yaml` — optional Codemagic fallback workflow (macOS M2 only).
 
-## 1. Deploy the backend
+## 1. Build the Android APK using GitHub Actions (recommended)
+
+This project includes a manual GitHub Actions workflow. It uses GitHub's standard `ubuntu-latest` hosted runner rather than waiting for a Codemagic Mac machine.
+
+1. Extract this ZIP.
+2. Upload/commit the **contents** of this folder into the root of your GitHub repository. The `.github` folder must also be uploaded; on Windows, enable **View → Show → Hidden items** so you can see it.
+3. Push the files to the repository's `main` branch.
+4. Open the repository on GitHub and select **Actions**.
+5. Select **Build Swati's Tracker Android APK** on the left.
+6. Click **Run workflow**, keep branch `main`, then click the green **Run workflow** button.
+7. Open the new run and wait for the job to finish with a green check mark.
+8. Under **Artifacts**, download `swatis-tracker-android-apk`. Extract it to get `app-release.apk`.
+
+The first build downloads Flutter packages and Gradle components, so it may take longer. Subsequent builds can reuse the Flutter package cache. For public repositories, standard GitHub-hosted runners are free and unlimited. For private repositories, usage draws from the GitHub account's included Actions compute allowance and may be chargeable after that allowance is used. Check your GitHub billing page before running many builds.
+
+If the **Actions** tab is missing or workflows are disabled, check the repository's **Settings → Actions → General** and allow GitHub Actions for the repository. Do not publish private signing keys or backend owner tokens in the repository.
+
+## 2. Optional: Codemagic build
+
+The `codemagic.yaml` is retained as an optional fallback and requests `mac_mini_m2`, the machine associated with Codemagic's Personal Free plan. It does not request Linux X2. Codemagic machine allocation is controlled by Codemagic; project YAML cannot force a machine to become available. If Codemagic continues to show **Waiting**, use the GitHub Actions workflow above or contact Codemagic support with the build ID.
+
+No `API_BASE_URL` Codemagic variable is required. On the first app launch, enter your deployed backend's HTTPS URL in the **Connect your private server** screen, then tap **Connect securely**.
+
+## 3. Deploy the backend
 
 The included root-level `render.yaml` is a starting point for Render and mounts a persistent disk at `/var/data`.
 
@@ -32,23 +56,9 @@ The included root-level `render.yaml` is a starting point for Render and mounts 
 6. Set `PUBLIC_BASE_URL` to the complete HTTPS service URL, for example `https://your-service.onrender.com` (no trailing slash).
 7. Confirm `https://your-service.onrender.com/health` returns `{"ok":true,...}`.
 
-For a production deployment, use HTTPS, a persistent database/disk, backups, and a private Git repository. Do not commit real owner tokens or production database files. The backend uses opaque random owner and invitation tokens; the owner token is stored by Android's secure storage and invitation tokens are write-only capabilities for their single session.
+For production, use HTTPS, a persistent database/disk, backups, and a private Git repository. Do not commit real owner tokens or production database files. The backend uses opaque random owner and invitation tokens; the owner token is stored by Android's secure storage and invitation tokens are write-only capabilities for their single session.
 
-## 2. Build Android APK with Codemagic
-
-1. Push this complete project to a Git repository. Keep `codemagic.yaml` in the repository root.
-2. In Codemagic, open the connected application and select the only workflow **Swati's Tracker - Android APK (macOS M2)**.
-3. **Important:** this workflow deliberately uses `mac_mini_m2`, which is included in Codemagic's individual Free plan (500 M2 build minutes per month). It does not request Linux X2, macOS M4, or another billing-restricted machine. If you are using a Team account rather than a Personal account, free monthly minutes may not apply.
-4. Do not select an older Linux X2 workflow from a stale build configuration. This ZIP contains only the macOS M2 workflow.
-5. Start the selected workflow. It verifies the Flutter environment, generates the Android Gradle platform files from the Flutter SDK on the machine, downloads Flutter packages, and builds the release APK.
-6. Download `app-release.apk` from the build artifacts when the workflow finishes.
-7. No `API_BASE_URL` Codemagic variable is required. On the first app launch, enter your deployed backend's HTTPS URL in the **Connect your private server** screen, then tap **Connect securely**.
-
-The YAML caches the Dart package cache and Gradle dependency caches to reduce repeated downloads after the first successful build. The first build still needs to download dependencies and initialize Gradle. The macOS M2 machine may still show `waiting` while Codemagic allocates capacity. This is separate from compilation. If it remains waiting for an unusually long time, contact Codemagic in-app support and provide the build ID.
-
-The included workflow builds an installable release APK using Flutter's generated default Android signing configuration. For public Play Store distribution, configure your own release keystore and signing secrets in Codemagic.
-
-## 3. Use the app
+## 4. Use the app
 
 1. Open Swati's Tracker and connect it to the backend HTTPS URL.
 2. Choose an invitation expiry and generate a link.

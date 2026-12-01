@@ -4,7 +4,7 @@ set -euo pipefail
 # This avoids pinning an obsolete Gradle/Android Gradle Plugin combination in the repository.
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT
-flutter create --platforms=android --org com.swatistracker --project-name swatis_tracker "$TMP_DIR/shell"
+flutter create --no-pub --platforms=android --org com.swatistracker --project-name swatis_tracker "$TMP_DIR/shell"
 rm -rf android
 cp -R "$TMP_DIR/shell/android" ./android
 # Flutter's generated project label is replaced with the branded app name.

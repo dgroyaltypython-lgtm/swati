@@ -1,0 +1,66 @@
+name: Build Swati's Tracker Android APK
+
+"on":
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: swatis-tracker-android-build
+  cancel-in-progress: false
+
+jobs:
+  build-android:
+    name: Build release APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+          cache-dependency-path: android_app/pubspec.yaml
+
+      - name: Verify tools and project files
+        run: |
+          set -euo pipefail
+          flutter --version
+          java -version
+          test -f android_app/pubspec.yaml
+          test -f android_app/lib/main.dart
+          test -f android_app/scripts/bootstrap_android.sh
+
+      - name: Generate Android Gradle project
+        working-directory: android_app
+        run: |
+          set -euo pipefail
+          chmod +x scripts/bootstrap_android.sh
+          ./scripts/bootstrap_android.sh
+
+      - name: Resolve Flutter packages
+        working-directory: android_app
+        run: flutter pub get
+
+      - name: Build release APK
+        working-directory: android_app
+        run: flutter build apk --release --no-pub
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: swatis-tracker-android-apk
+          path: android_app/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
