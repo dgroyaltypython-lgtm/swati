@@ -16,8 +16,9 @@ Browser geolocation requires HTTPS on a deployed server. GPS updates depend on t
 
 ## Project structure
 
-- `android_app/` — Flutter Android application source and Codemagic workflow.
+- `android_app/` — Flutter Android application source.
 - `backend/` — Flask API, consent webpage, SQLite persistence and API tests.
+- `codemagic.yaml` — root-level Codemagic Android build workflow.
 
 ## 1. Deploy the backend
 
@@ -38,9 +39,10 @@ For a production deployment, use HTTPS, a persistent database/disk, backups, and
 1. Push this complete project to a Git repository.
 2. In Codemagic, connect the repository. It will detect the root-level `codemagic.yaml`.
 3. The workflow intentionally omits `instance_type` so Codemagic uses its default machine.
-4. Optionally set the workflow variable `API_BASE_URL` to your backend's HTTPS URL. When left empty, enter the server URL on the app's first launch.
+4. No `API_BASE_URL` Codemagic variable is required. The workflow intentionally builds without it, so Codemagic's variable validator will not reject an empty value.
 5. Start the `swatis-tracker-android` workflow. The script generates fresh Android/Gradle platform files from the Flutter stable SDK installed on the build machine, then runs `flutter pub get` and builds the release APK.
-6. Download `app-release.apk` from the build artifacts.
+6. Install the APK. On first launch, enter your deployed backend's HTTPS URL in the **Connect your private server** screen, then tap **Connect securely**.
+7. Download `app-release.apk` from the build artifacts.
 
 To build locally, install Flutter stable, open a terminal in `android_app`, run `scripts/bootstrap_android.sh`, then `flutter pub get` and `flutter build apk --release`.
 

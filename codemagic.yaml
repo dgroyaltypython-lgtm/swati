@@ -4,9 +4,6 @@ workflows:
     max_build_duration: 60
     environment:
       flutter: stable
-      vars:
-        # Set this to the deployed backend HTTPS URL, or leave it empty and enter it in the app.
-        API_BASE_URL: ""
     scripts:
       - name: Generate Android platform files using the installed Flutter SDK
         script: |
@@ -18,6 +15,6 @@ workflows:
       - name: Build release APK
         script: |
           cd android_app
-          flutter build apk --release --dart-define=API_BASE_URL="$API_BASE_URL"
+          flutter build apk --release
     artifacts:
       - android_app/build/app/outputs/flutter-apk/app-release.apk
